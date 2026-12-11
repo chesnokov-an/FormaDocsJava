@@ -16,6 +16,26 @@
 ./mvnw spring-boot:run
 ```
 
+## Docker
+
+Собрать и запустить:
+
+```bash
+docker build -t docs-project .
+docker run --rm -p 8080:8080 docs-project
+```
+
+Или через Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+Остановить: `docker compose down`.
+
+Открыть `http://localhost:8080/`. В образ уже включены Java, `typst` 0.15.1
+и шрифты Liberation/DejaVu, поэтому снаружи ничего ставить не нужно.
+
 ## Веб-форма
 
 После запуска открой в браузере:
@@ -26,9 +46,41 @@ http://localhost:8080/
 
 На странице четыре формы — справка с места работы, больничный, заявление на
 отпуск и заявление на увольнение. JavaScript не используется: форма отправляет
-обычный `form-urlencoded` запрос, Java либо возвращает PDF, либо показывает ту
-же страницу с ошибками и сохранёнными значениями. Шаблон страницы —
-`src/main/resources/templates/index.html` (Thymeleaf).
+обычный `form-urlencoded` запрос. Java проверяет поля и ставит задание в
+очередь, после чего браузер попадает на страницу статуса. Пока документ
+готовится, страница обновляется через `<meta refresh>`; когда готов — появляется
+ссылка на PDF. Шаблон страницы — `src/main/resources/templates/index.html`
+(Thymeleaf).
+
+## Очередь и нагрузка
+
+Генерация PDF не выполняется в потоке HTTP-запроса:
+
+```text
+POST формы → проверка полей → задание в очередь → 302 /jobs/{id}
+                                        │
+                                        ▼
+                              N воркеров → typst → PDF на диск
+```
+
+Настройки в `application.yml`:
+
+```yaml
+documents:
+  jobs:
+    workers: 2            # сколько PDF собирается одновременно
+    queue-capacity: 20    # сколько заданий может ждать
+    ttl: 1h               # сколько хранить готовый PDF
+```
+
+- Пока задание в очереди или выполняется, страница статуса обновляется сама.
+- Готовый PDF доступен по `/jobs/{id}/file`.
+- Если очередь переполнена, форма возвращает `503` с сообщением
+  «Сервис перегружен» — сервер не падает, а честно отказывает.
+- Файлы старше `ttl` удаляются при поступлении новых заданий и при остановке
+  приложения.
+- JSON API `/api/documents/...` пока остаётся синхронным; очередь подключена
+  к HTML-формам.
 
 ## Health-check
 
@@ -170,13 +222,15 @@ src/main/java/org/example/docs
 ├── document/VacationDocument.java     # заявление на отпуск + PDF
 ├── document/ResignationDocument.java  # заявление на увольнение + PDF
 ├── web/DocumentFormController.java    # HTML-формы без JavaScript
+├── web/DocumentJobService.java        # очередь заданий и воркеры
 └── web/ApiExceptionHandler.java       # ошибки в JSON
 ```
 
-Плюс шаблон страницы:
+Плюс шаблоны страниц:
 
 ```text
 src/main/resources/templates/index.html   # формы для всех документов
+src/main/resources/templates/job.html     # статус задания
 ```
 
 - Один документ — один файл: внутри каждого `*Document` лежат endpoint,
@@ -188,6 +242,8 @@ src/main/resources/templates/index.html   # формы для всех доку�
 - `@Valid` перед `@RequestBody` запускает проверки из request-записи.
 - Любой `*Document` создаёт временный каталог, копирует шаблон и `data.json`,
   запускает `typst compile` через `ProcessBuilder`, читает PDF и удаляет каталог.
+- `DocumentJobService` ограничивает число одновременных генераций и хранит
+  готовые PDF на диске; HTTP-поток при этом не занят ожиданием.
 - Spring сам поднимает встроенный Tomcat, поэтому `main` просто вызывает
   `SpringApplication.run(...)`.
 

@@ -72,11 +72,22 @@
       color: #b91c1c;
       font-size: 0.85rem;
     }
+
+    .general-error {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
   </style>
 </head>
 <body>
 <main>
   <h1>Справки</h1>
+
+  <p class="general-error" th:if="${generalError}" th:text="${generalError}"></p>
 
   <section>
     <h2>Справка с места работы</h2>

@@ -1,0 +1,7 @@
+services:
+  docs-project:
+    build: .
+    image: docs-project:latest
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

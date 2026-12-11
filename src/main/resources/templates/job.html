@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="2" th:if="${job.inProgress}">
+  <title>Документ</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f5f7;
+      color: #222;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main {
+      max-width: 480px;
+      margin: 80px auto;
+      padding: 32px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+      text-align: center;
+    }
+
+    h1 {
+      margin-top: 0;
+      font-size: 1.3rem;
+    }
+
+    a {
+      color: #2563eb;
+    }
+
+    .error {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+<main id="job-page">
+  <h1>Документ</h1>
+
+  <p th:if="${job.inProgress}">Документ готовится… Страница обновится автоматически.</p>
+
+  <p th:if="${job.done}">
+    <a th:href="@{/jobs/{id}/file(id=${job.id})}">Скачать PDF</a>
+  </p>
+
+  <p class="error" th:if="${job.failed}" th:text="${job.error}"></p>
+
+  <p><a th:href="@{/}">Вернуться к формам</a></p>
+</main>
+</body>
+</html>

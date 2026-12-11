@@ -8,13 +8,16 @@ import org.example.docs.document.ResignationDocument;
 import org.example.docs.document.SickLeaveDocument;
 import org.example.docs.document.VacationDocument;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -22,6 +25,8 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 @Controller
 public class DocumentFormController {
@@ -52,17 +57,20 @@ public class DocumentFormController {
     private final SickLeaveDocument sickLeaveDocument;
     private final VacationDocument vacationDocument;
     private final ResignationDocument resignationDocument;
+    private final DocumentJobService jobService;
     private final Validator validator;
 
     public DocumentFormController(EmploymentDocument employmentDocument,
                                   SickLeaveDocument sickLeaveDocument,
                                   VacationDocument vacationDocument,
                                   ResignationDocument resignationDocument,
+                                  DocumentJobService jobService,
                                   Validator validator) {
         this.employmentDocument = employmentDocument;
         this.sickLeaveDocument = sickLeaveDocument;
         this.vacationDocument = vacationDocument;
         this.resignationDocument = resignationDocument;
+        this.jobService = jobService;
         this.validator = validator;
     }
 
@@ -70,6 +78,25 @@ public class DocumentFormController {
     public String index(Model model) {
         emptyForms(model);
         return "index";
+    }
+
+    @GetMapping("/jobs/{id}")
+    public String jobStatus(@PathVariable UUID id, Model model) {
+        DocumentJobService.Job job = jobService.find(id);
+        if (job == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Задание не найдено");
+        }
+        model.addAttribute("job", job);
+        return "job";
+    }
+
+    @GetMapping("/jobs/{id}/file")
+    public ResponseEntity<byte[]> jobFile(@PathVariable UUID id) {
+        DocumentJobService.Job job = jobService.find(id);
+        if (job == null || !job.isDone()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Файл ещё не готов");
+        }
+        return pdf(jobService.read(job), job.getFilename());
     }
 
     @PostMapping("/forms/employment")
@@ -98,7 +125,8 @@ public class DocumentFormController {
             return showErrors(model, response, "employment", params, errors);
         }
 
-        return pdf(employmentDocument.render(request), "employment.pdf");
+        return enqueue(model, response, "employment", params,
+                () -> employmentDocument.render(request), "employment.pdf");
     }
 
     @PostMapping("/forms/sick-leave")
@@ -128,7 +156,8 @@ public class DocumentFormController {
             return showErrors(model, response, "sickLeave", params, errors);
         }
 
-        return pdf(sickLeaveDocument.render(request), "sick-leave.pdf");
+        return enqueue(model, response, "sickLeave", params,
+                () -> sickLeaveDocument.render(request), "sick-leave.pdf");
     }
 
     @PostMapping("/forms/vacation")
@@ -157,7 +186,8 @@ public class DocumentFormController {
             return showErrors(model, response, "vacation", params, errors);
         }
 
-        return pdf(vacationDocument.render(request), "vacation.pdf");
+        return enqueue(model, response, "vacation", params,
+                () -> vacationDocument.render(request), "vacation.pdf");
     }
 
     @PostMapping("/forms/resignation")
@@ -184,7 +214,23 @@ public class DocumentFormController {
             return showErrors(model, response, "resignation", params, errors);
         }
 
-        return pdf(resignationDocument.render(request), "resignation.pdf");
+        return enqueue(model, response, "resignation", params,
+                () -> resignationDocument.render(request), "resignation.pdf");
+    }
+
+    private String enqueue(Model model, HttpServletResponse response,
+                           String form, Map<String, String> params,
+                           Supplier<byte[]> renderer, String filename) {
+        try {
+            DocumentJobService.Job job = jobService.submit(renderer, filename);
+            return "redirect:/jobs/" + job.getId();
+        } catch (DocumentJobService.QueueFullException e) {
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            emptyForms(model);
+            model.addAttribute(form + "Values", params);
+            model.addAttribute("generalError", "Сервис перегружен. Попробуйте через минуту.");
+            return "index";
+        }
     }
 
     private String showErrors(Model model, HttpServletResponse response,

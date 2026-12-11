@@ -8,3 +8,9 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+
+documents:
+  jobs:
+    workers: 2
+    queue-capacity: 20
+    ttl: 1h
