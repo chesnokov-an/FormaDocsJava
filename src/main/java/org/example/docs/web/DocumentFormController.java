@@ -23,10 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * HTML-формы без JavaScript: данные приходят как обычный form-urlencoded,
- * а ответ — либо PDF, либо та же страница с ошибками.
- */
 @Controller
 public class DocumentFormController {
 
