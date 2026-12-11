@@ -30,7 +30,7 @@ class EmploymentDocumentTest {
               "position": "Ведущий инженер",
               "employmentDate": "2022-03-01",
               "salary": 150000.00,
-              "issueDate": "2026-12-11",
+              "issueDate": "2026-01-01",
               "directorName": "Петров Пётр Петрович"
             }
             """;

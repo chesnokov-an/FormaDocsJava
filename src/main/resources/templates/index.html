@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справки</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f4f5f7;
+      color: #222;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 24px;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    }
+
+    h1 {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    section {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.15rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+
+    input {
+      width: 100%;
+      margin-top: 4px;
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font: inherit;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border: 0;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .field-error {
+      margin: -8px 0 12px;
+      color: #b91c1c;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Справки</h1>
+
+  <section>
+    <h2>Справка с места работы</h2>
+    <form id="employment-form" method="post" th:action="@{/forms/employment}">
+      <label>Организация
+        <input name="organizationName" required maxlength="200" placeholder="ООО «Ромашка»"
+               th:value="${employmentValues['organizationName']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['organizationName']}"
+         th:text="${employmentErrors['organizationName']}"></p>
+
+      <label>ФИО сотрудника
+        <input name="employeeFullName" required maxlength="120" placeholder="Иванов Иван Иванович"
+               th:value="${employmentValues['employeeFullName']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['employeeFullName']}"
+         th:text="${employmentErrors['employeeFullName']}"></p>
+
+      <label>Должность
+        <input name="position" required maxlength="120" placeholder="Ведущий инженер"
+               th:value="${employmentValues['position']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['position']}"
+         th:text="${employmentErrors['position']}"></p>
+
+      <label>Дата приёма
+        <input name="employmentDate" type="date" required
+               th:value="${employmentValues['employmentDate']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['employmentDate']}"
+         th:text="${employmentErrors['employmentDate']}"></p>
+
+      <label>Зарплата, руб.
+        <input name="salary" type="number" min="0" step="0.01" required placeholder="150000.00"
+               th:value="${employmentValues['salary']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['salary']}"
+         th:text="${employmentErrors['salary']}"></p>
+
+      <label>Дата выдачи
+        <input name="issueDate" type="date" required
+               th:value="${employmentValues['issueDate']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['issueDate']}"
+         th:text="${employmentErrors['issueDate']}"></p>
+      <p class="field-error" th:if="${employmentErrors['issueDateValid']}"
+         th:text="${employmentErrors['issueDateValid']}"></p>
+
+      <label>Руководитель
+        <input name="directorName" required maxlength="200" placeholder="Петров Пётр Петрович"
+               th:value="${employmentValues['directorName']}">
+      </label>
+      <p class="field-error" th:if="${employmentErrors['directorName']}"
+         th:text="${employmentErrors['directorName']}"></p>
+
+      <button type="submit">Скачать PDF</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Справка о больничном</h2>
+    <form id="sick-leave-form" method="post" th:action="@{/forms/sick-leave}">
+      <label>Организация
+        <input name="organizationName" required maxlength="200" placeholder="ООО «Ромашка»"
+               th:value="${sickLeaveValues['organizationName']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['organizationName']}"
+         th:text="${sickLeaveErrors['organizationName']}"></p>
+
+      <label>ФИО сотрудника
+        <input name="employeeFullName" required maxlength="120" placeholder="Иванов Иван Иванович"
+               th:value="${sickLeaveValues['employeeFullName']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['employeeFullName']}"
+         th:text="${sickLeaveErrors['employeeFullName']}"></p>
+
+      <label>Должность
+        <input name="position" required maxlength="120" placeholder="Инженер"
+               th:value="${sickLeaveValues['position']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['position']}"
+         th:text="${sickLeaveErrors['position']}"></p>
+
+      <label>Номер справки
+        <input name="certificateNumber" required maxlength="50" placeholder="СЛ-2026/042"
+               th:value="${sickLeaveValues['certificateNumber']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['certificateNumber']}"
+         th:text="${sickLeaveErrors['certificateNumber']}"></p>
+
+      <label>Больничный с
+        <input name="sickLeaveFrom" type="date" required
+               th:value="${sickLeaveValues['sickLeaveFrom']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['sickLeaveFrom']}"
+         th:text="${sickLeaveErrors['sickLeaveFrom']}"></p>
+
+      <label>Больничный по
+        <input name="sickLeaveTo" type="date" required
+               th:value="${sickLeaveValues['sickLeaveTo']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['sickLeaveTo']}"
+         th:text="${sickLeaveErrors['sickLeaveTo']}"></p>
+
+      <label>Дата выдачи
+        <input name="issueDate" type="date" required
+               th:value="${sickLeaveValues['issueDate']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['issueDate']}"
+         th:text="${sickLeaveErrors['issueDate']}"></p>
+      <p class="field-error" th:if="${sickLeaveErrors['sickLeavePeriodValid']}"
+         th:text="${sickLeaveErrors['sickLeavePeriodValid']}"></p>
+      <p class="field-error" th:if="${sickLeaveErrors['issueDateValid']}"
+         th:text="${sickLeaveErrors['issueDateValid']}"></p>
+
+      <label>Руководитель
+        <input name="directorName" required maxlength="200" placeholder="Петров Пётр Петрович"
+               th:value="${sickLeaveValues['directorName']}">
+      </label>
+      <p class="field-error" th:if="${sickLeaveErrors['directorName']}"
+         th:text="${sickLeaveErrors['directorName']}"></p>
+
+      <button type="submit">Скачать PDF</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Заявление на отпуск</h2>
+    <form id="vacation-form" method="post" th:action="@{/forms/vacation}">
+      <label>Организация
+        <input name="organizationName" required maxlength="200" placeholder="ООО «Ромашка»"
+               th:value="${vacationValues['organizationName']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['organizationName']}"
+         th:text="${vacationErrors['organizationName']}"></p>
+
+      <label>Руководитель
+        <input name="directorName" required maxlength="200" placeholder="Петров Пётр Петрович"
+               th:value="${vacationValues['directorName']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['directorName']}"
+         th:text="${vacationErrors['directorName']}"></p>
+
+      <label>ФИО сотрудника
+        <input name="employeeFullName" required maxlength="120" placeholder="Иванов Иван Иванович"
+               th:value="${vacationValues['employeeFullName']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['employeeFullName']}"
+         th:text="${vacationErrors['employeeFullName']}"></p>
+
+      <label>Должность
+        <input name="position" required maxlength="120" placeholder="Инженер"
+               th:value="${vacationValues['position']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['position']}"
+         th:text="${vacationErrors['position']}"></p>
+
+      <label>Отпуск с
+        <input name="vacationFrom" type="date" required
+               th:value="${vacationValues['vacationFrom']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['vacationFrom']}"
+         th:text="${vacationErrors['vacationFrom']}"></p>
+
+      <label>Отпуск по
+        <input name="vacationTo" type="date" required
+               th:value="${vacationValues['vacationTo']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['vacationTo']}"
+         th:text="${vacationErrors['vacationTo']}"></p>
+      <p class="field-error" th:if="${vacationErrors['vacationPeriodValid']}"
+         th:text="${vacationErrors['vacationPeriodValid']}"></p>
+
+      <label>Дата заявления
+        <input name="applicationDate" type="date" required
+               th:value="${vacationValues['applicationDate']}">
+      </label>
+      <p class="field-error" th:if="${vacationErrors['applicationDate']}"
+         th:text="${vacationErrors['applicationDate']}"></p>
+      <p class="field-error" th:if="${vacationErrors['applicationDateValid']}"
+         th:text="${vacationErrors['applicationDateValid']}"></p>
+
+      <button type="submit">Скачать PDF</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Заявление на увольнение</h2>
+    <form id="resignation-form" method="post" th:action="@{/forms/resignation}">
+      <label>Организация
+        <input name="organizationName" required maxlength="200" placeholder="ООО «Ромашка»"
+               th:value="${resignationValues['organizationName']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['organizationName']}"
+         th:text="${resignationErrors['organizationName']}"></p>
+
+      <label>Руководитель
+        <input name="directorName" required maxlength="200" placeholder="Петров Пётр Петрович"
+               th:value="${resignationValues['directorName']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['directorName']}"
+         th:text="${resignationErrors['directorName']}"></p>
+
+      <label>ФИО сотрудника
+        <input name="employeeFullName" required maxlength="120" placeholder="Иванов Иван Иванович"
+               th:value="${resignationValues['employeeFullName']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['employeeFullName']}"
+         th:text="${resignationErrors['employeeFullName']}"></p>
+
+      <label>Должность
+        <input name="position" required maxlength="120" placeholder="Инженер"
+               th:value="${resignationValues['position']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['position']}"
+         th:text="${resignationErrors['position']}"></p>
+
+      <label>Дата увольнения
+        <input name="resignationDate" type="date" required
+               th:value="${resignationValues['resignationDate']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['resignationDate']}"
+         th:text="${resignationErrors['resignationDate']}"></p>
+      <p class="field-error" th:if="${resignationErrors['resignationDateValid']}"
+         th:text="${resignationErrors['resignationDateValid']}"></p>
+
+      <label>Дата заявления
+        <input name="applicationDate" type="date" required
+               th:value="${resignationValues['applicationDate']}">
+      </label>
+      <p class="field-error" th:if="${resignationErrors['applicationDate']}"
+         th:text="${resignationErrors['applicationDate']}"></p>
+
+      <button type="submit">Скачать PDF</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

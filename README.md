@@ -8,12 +8,27 @@
 - Spring Boot 4.2
 - Maven Wrapper
 - Bean Validation
+- Thymeleaf
 
 ## Запуск
 
 ```bash
 ./mvnw spring-boot:run
 ```
+
+## Веб-форма
+
+После запуска открой в браузере:
+
+```text
+http://localhost:8080/
+```
+
+На странице четыре формы — справка с места работы, больничный, заявление на
+отпуск и заявление на увольнение. JavaScript не используется: форма отправляет
+обычный `form-urlencoded` запрос, Java либо возвращает PDF, либо показывает ту
+же страницу с ошибками и сохранёнными значениями. Шаблон страницы —
+`src/main/resources/templates/index.html` (Thymeleaf).
 
 ## Health-check
 
@@ -89,6 +104,62 @@ typst --version
 Невалидные данные, как и у справки с места работы, возвращают `400`
 и список ошибок по полям.
 
+## Заявление на отпуск
+
+`POST /api/documents/vacation` принимает данные и возвращает готовый PDF.
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/documents/vacation \
+  -H 'Content-Type: application/json' \
+  -o vacation.pdf \
+  --data '{
+    "organizationName": "ООО «Ромашка»",
+    "employeeFullName": "Иванов Иван Иванович",
+    "position": "Инженер",
+    "vacationFrom": "2027-01-12",
+    "vacationTo": "2027-01-25",
+    "applicationDate": "2026-12-11",
+    "directorName": "Петров Пётр Петрович"
+  }'
+```
+
+Ответ:
+
+```text
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="vacation.pdf"
+```
+
+Проверки: дата окончания отпуска не раньше даты начала, дата заявления не в
+будущем и не позже начала отпуска.
+
+## Заявление на увольнение
+
+`POST /api/documents/resignation` принимает данные и возвращает готовый PDF.
+
+```bash
+curl -X POST http://127.0.0.1:8080/api/documents/resignation \
+  -H 'Content-Type: application/json' \
+  -o resignation.pdf \
+  --data '{
+    "organizationName": "ООО «Ромашка»",
+    "employeeFullName": "Иванов Иван Иванович",
+    "position": "Инженер",
+    "resignationDate": "2027-01-15",
+    "applicationDate": "2026-12-11",
+    "directorName": "Петров Пётр Петрович"
+  }'
+```
+
+Ответ:
+
+```text
+Content-Type: application/pdf
+Content-Disposition: attachment; filename="resignation.pdf"
+```
+
+Проверки: дата заявления не в будущем, дата увольнения не раньше даты заявления.
+
 ## Как устроен код
 
 ```text
@@ -96,17 +167,26 @@ src/main/java/org/example/docs
 ├── DocsProjectApplication.java        # main + GET /health
 ├── document/EmploymentDocument.java   # справка с места работы + PDF
 ├── document/SickLeaveDocument.java    # больничный + PDF
+├── document/VacationDocument.java     # заявление на отпуск + PDF
+├── document/ResignationDocument.java  # заявление на увольнение + PDF
+├── web/DocumentFormController.java    # HTML-формы без JavaScript
 └── web/ApiExceptionHandler.java       # ошибки в JSON
 ```
 
-- Один документ — один файл: внутри `EmploymentDocument` и `SickLeaveDocument`
-  лежат endpoint, request-record и логика документа.
+Плюс шаблон страницы:
+
+```text
+src/main/resources/templates/index.html   # формы для всех документов
+```
+
+- Один документ — один файл: внутри каждого `*Document` лежат endpoint,
+  request-record и логика документа.
 - Контроллер — это `http.HandlerFunc`, только метод выбирается аннотацией
   (`@GetMapping`, `@PostMapping`), а не вручную по `r.Method`/`r.URL.Path`.
 - `record` — неизменяемая структура с геттерами; Jackson сам читает из неё JSON
   и пишет в неё JSON.
 - `@Valid` перед `@RequestBody` запускает проверки из request-записи.
-- `SickLeaveDocument` создаёт временный каталог, копирует шаблон и `data.json`,
+- Любой `*Document` создаёт временный каталог, копирует шаблон и `data.json`,
   запускает `typst compile` через `ProcessBuilder`, читает PDF и удаляет каталог.
 - Spring сам поднимает встроенный Tomcat, поэтому `main` просто вызывает
   `SpringApplication.run(...)`.
@@ -120,8 +200,14 @@ templates/
 ├── employment/
 │   ├── template.typ   # справка с места работы
 │   └── data.json
-└── sick-leave/
-    ├── template.typ   # справка о временной нетрудоспособности
+├── sick-leave/
+│   ├── template.typ   # справка о временной нетрудоспособности
+│   └── data.json
+├── vacation/
+│   ├── template.typ   # заявление на отпуск
+│   └── data.json
+└── resignation/
+    ├── template.typ   # заявление на увольнение
     └── data.json
 ```
 
@@ -131,8 +217,8 @@ templates/
 #let data = json("data.json")
 ```
 
-Скомпилировать PDF вручную (пример для больничного, для `employment`
-команда такая же, только другой каталог):
+Скомпилировать PDF вручную (пример для больничного, для остальных каталогов
+команда такая же):
 
 ```bash
 cd src/main/resources/templates/sick-leave

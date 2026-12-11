@@ -52,7 +52,7 @@ public class SickLeaveDocument {
                 .body(pdf);
     }
 
-    private byte[] render(Request request) {
+    public byte[] render(Request request) {
         Map<String, String> data = Map.of(
                 "organizationName", request.organizationName(),
                 "employeeFullName", request.employeeFullName(),
