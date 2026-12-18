@@ -16,10 +16,14 @@ import java.util.Map;
 public class VacationFormController {
 
     private final VacationService vacationService;
+    private final FormValidator formValidator;
     private final FormSupport support;
 
-    public VacationFormController(VacationService vacationService, FormSupport support) {
+    public VacationFormController(VacationService vacationService,
+                                  FormValidator formValidator,
+                                  FormSupport support) {
         this.vacationService = vacationService;
+        this.formValidator = formValidator;
         this.support = support;
     }
 
@@ -29,9 +33,9 @@ public class VacationFormController {
                          HttpServletResponse response) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        LocalDate vacationFrom = support.date(params, "vacationFrom", "Отпуск с", errors);
-        LocalDate vacationTo = support.date(params, "vacationTo", "Отпуск по", errors);
-        LocalDate applicationDate = support.date(params, "applicationDate", "Дата заявления", errors);
+        LocalDate vacationFrom = formValidator.date(params, "vacationFrom", "Отпуск с", errors);
+        LocalDate vacationTo = formValidator.date(params, "vacationTo", "Отпуск по", errors);
+        LocalDate applicationDate = formValidator.date(params, "applicationDate", "Дата заявления", errors);
 
         VacationRequest request = new VacationRequest(
                 params.get("organizationName"),
@@ -44,6 +48,6 @@ public class VacationFormController {
         );
 
         return support.submit(request, params, errors, model, response, "vacation",
-                () -> vacationService.render(request), "vacation.pdf");
+                output -> vacationService.render(request, output), "vacation.pdf");
     }
 }

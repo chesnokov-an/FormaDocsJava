@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit;
 public class TypstRenderer {
 
     private static final Logger log = LoggerFactory.getLogger(TypstRenderer.class);
+    private static final long TIMEOUT_SECONDS = 60;
 
     private final ObjectMapper objectMapper;
 
@@ -29,6 +30,25 @@ public class TypstRenderer {
     }
 
     public byte[] render(String template, Map<String, String> data) {
+        Path output = null;
+        try {
+            output = Files.createTempFile("typst-", ".pdf");
+            render(template, data, output);
+            return Files.readAllBytes(output);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Не удалось собрать PDF", e);
+        } finally {
+            if (output != null) {
+                try {
+                    Files.deleteIfExists(output);
+                } catch (IOException e) {
+                    log.warn("Не удалось удалить временный PDF {}", output, e);
+                }
+            }
+        }
+    }
+
+    public void render(String template, Map<String, String> data, Path output) {
         Path dir = null;
         try {
             dir = Files.createTempDirectory("typst-");
@@ -43,23 +63,23 @@ public class TypstRenderer {
                     StandardCharsets.UTF_8
             );
 
-            Process process = new ProcessBuilder("typst", "compile", "template.typ", "document.pdf")
+            Path logFile = dir.resolve("typst.log");
+            Process process = new ProcessBuilder(
+                    "typst", "compile", "template.typ", output.toAbsolutePath().toString())
                     .directory(dir.toFile())
                     .redirectErrorStream(true)
+                    .redirectOutput(logFile.toFile())
                     .start();
 
-            if (!process.waitFor(60, TimeUnit.SECONDS)) {
+            if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Typst не успел собрать PDF");
             }
 
-            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             if (process.exitValue() != 0) {
-                log.error("Typst compilation failed: {}", output);
+                log.error("Typst compilation failed: {}", readLog(logFile));
                 throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Typst завершился с ошибкой");
             }
-
-            return Files.readAllBytes(dir.resolve("document.pdf"));
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Не удалось собрать PDF", e);
         } catch (InterruptedException e) {
@@ -69,6 +89,14 @@ public class TypstRenderer {
             if (dir != null) {
                 FileSystemUtils.deleteRecursively(dir.toFile());
             }
+        }
+    }
+
+    private static String readLog(Path logFile) {
+        try {
+            return Files.readString(logFile, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "<не удалось прочитать вывод typst: " + e.getMessage() + ">";
         }
     }
 }

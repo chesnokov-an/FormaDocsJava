@@ -17,10 +17,14 @@ import java.util.Map;
 public class EmploymentFormController {
 
     private final EmploymentService employmentService;
+    private final FormValidator formValidator;
     private final FormSupport support;
 
-    public EmploymentFormController(EmploymentService employmentService, FormSupport support) {
+    public EmploymentFormController(EmploymentService employmentService,
+                                    FormValidator formValidator,
+                                    FormSupport support) {
         this.employmentService = employmentService;
+        this.formValidator = formValidator;
         this.support = support;
     }
 
@@ -30,9 +34,9 @@ public class EmploymentFormController {
                          HttpServletResponse response) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        LocalDate employmentDate = support.date(params, "employmentDate", "Дата приёма", errors);
-        BigDecimal salary = support.money(params, errors);
-        LocalDate issueDate = support.date(params, "issueDate", "Дата выдачи", errors);
+        LocalDate employmentDate = formValidator.date(params, "employmentDate", "Дата приёма", errors);
+        BigDecimal salary = formValidator.money(params, errors);
+        LocalDate issueDate = formValidator.date(params, "issueDate", "Дата выдачи", errors);
 
         EmploymentRequest request = new EmploymentRequest(
                 params.get("organizationName"),
@@ -45,6 +49,6 @@ public class EmploymentFormController {
         );
 
         return support.submit(request, params, errors, model, response, "employment",
-                () -> employmentService.render(request), "employment.pdf");
+                output -> employmentService.render(request, output), "employment.pdf");
     }
 }

@@ -3,6 +3,7 @@ package org.example.docs.service;
 import org.example.docs.model.VacationRequest;
 import org.springframework.stereotype.Service;
 
+import java.nio.file.Path;
 import java.util.Map;
 
 @Service
@@ -15,7 +16,15 @@ public class VacationService {
     }
 
     public byte[] render(VacationRequest request) {
-        Map<String, String> data = Map.of(
+        return renderer.render("vacation", data(request));
+    }
+
+    public void render(VacationRequest request, Path output) {
+        renderer.render("vacation", data(request), output);
+    }
+
+    private static Map<String, String> data(VacationRequest request) {
+        return Map.of(
                 "organizationName", request.organizationName(),
                 "employeeFullName", request.employeeFullName(),
                 "position", request.position(),
@@ -24,7 +33,5 @@ public class VacationService {
                 "applicationDate", request.applicationDate().toString(),
                 "directorName", request.directorName()
         );
-
-        return renderer.render("vacation", data);
     }
 }

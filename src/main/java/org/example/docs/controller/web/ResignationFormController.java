@@ -16,10 +16,14 @@ import java.util.Map;
 public class ResignationFormController {
 
     private final ResignationService resignationService;
+    private final FormValidator formValidator;
     private final FormSupport support;
 
-    public ResignationFormController(ResignationService resignationService, FormSupport support) {
+    public ResignationFormController(ResignationService resignationService,
+                                     FormValidator formValidator,
+                                     FormSupport support) {
         this.resignationService = resignationService;
+        this.formValidator = formValidator;
         this.support = support;
     }
 
@@ -29,8 +33,8 @@ public class ResignationFormController {
                          HttpServletResponse response) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        LocalDate resignationDate = support.date(params, "resignationDate", "Дата увольнения", errors);
-        LocalDate applicationDate = support.date(params, "applicationDate", "Дата заявления", errors);
+        LocalDate resignationDate = formValidator.date(params, "resignationDate", "Дата увольнения", errors);
+        LocalDate applicationDate = formValidator.date(params, "applicationDate", "Дата заявления", errors);
 
         ResignationRequest request = new ResignationRequest(
                 params.get("organizationName"),
@@ -42,6 +46,6 @@ public class ResignationFormController {
         );
 
         return support.submit(request, params, errors, model, response, "resignation",
-                () -> resignationService.render(request), "resignation.pdf");
+                output -> resignationService.render(request, output), "resignation.pdf");
     }
 }

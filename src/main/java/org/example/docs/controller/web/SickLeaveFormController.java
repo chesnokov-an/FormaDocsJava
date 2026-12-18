@@ -16,10 +16,14 @@ import java.util.Map;
 public class SickLeaveFormController {
 
     private final SickLeaveService sickLeaveService;
+    private final FormValidator formValidator;
     private final FormSupport support;
 
-    public SickLeaveFormController(SickLeaveService sickLeaveService, FormSupport support) {
+    public SickLeaveFormController(SickLeaveService sickLeaveService,
+                                   FormValidator formValidator,
+                                   FormSupport support) {
         this.sickLeaveService = sickLeaveService;
+        this.formValidator = formValidator;
         this.support = support;
     }
 
@@ -29,9 +33,9 @@ public class SickLeaveFormController {
                          HttpServletResponse response) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        LocalDate sickLeaveFrom = support.date(params, "sickLeaveFrom", "Больничный с", errors);
-        LocalDate sickLeaveTo = support.date(params, "sickLeaveTo", "Больничный по", errors);
-        LocalDate issueDate = support.date(params, "issueDate", "Дата выдачи", errors);
+        LocalDate sickLeaveFrom = formValidator.date(params, "sickLeaveFrom", "Больничный с", errors);
+        LocalDate sickLeaveTo = formValidator.date(params, "sickLeaveTo", "Больничный по", errors);
+        LocalDate issueDate = formValidator.date(params, "issueDate", "Дата выдачи", errors);
 
         SickLeaveRequest request = new SickLeaveRequest(
                 params.get("organizationName"),
@@ -45,6 +49,6 @@ public class SickLeaveFormController {
         );
 
         return support.submit(request, params, errors, model, response, "sickLeave",
-                () -> sickLeaveService.render(request), "sick-leave.pdf");
+                output -> sickLeaveService.render(request, output), "sick-leave.pdf");
     }
 }

@@ -9,14 +9,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.*;
-import java.util.function.Supplier;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class DocumentJobService {
@@ -25,26 +27,23 @@ public class DocumentJobService {
 
     private final Map<UUID, Job> jobs = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor executor;
-    private final Path directory;
+    private final JobFileStorage storage;
     private final Duration ttl;
 
     public DocumentJobService(@Value("${documents.jobs.workers:2}") int workers,
                               @Value("${documents.jobs.queue-capacity:20}") int queueCapacity,
-                              @Value("${documents.jobs.ttl:1h}") Duration ttl) {
+                              @Value("${documents.jobs.ttl:1h}") Duration ttl,
+                              JobFileStorage storage) {
         this.ttl = ttl;
+        this.storage = storage;
         this.executor = new ThreadPoolExecutor(
                 workers, workers, 0, TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(queueCapacity),
                 Thread.ofPlatform().daemon().name("doc-job-", 0).factory()
         );
-        try {
-            this.directory = Files.createTempDirectory("docs-jobs-");
-        } catch (IOException e) {
-            throw new IllegalStateException("Не удалось создать каталог заданий", e);
-        }
     }
 
-    public Job submit(Supplier<byte[]> renderer, String filename) {
+    public Job submit(PdfRenderer renderer, String filename) {
         cleanup();
 
         Job job = new Job(UUID.randomUUID(), filename);
@@ -66,23 +65,23 @@ public class DocumentJobService {
 
     public byte[] read(Job job) {
         try {
-            return Files.readAllBytes(job.file);
+            return storage.read(job.file);
         } catch (IOException e) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR, "Не удалось прочитать PDF", e);
         }
     }
 
-    private void run(Job job, Supplier<byte[]> renderer) {
+    private void run(Job job, PdfRenderer renderer) {
         job.state = State.RUNNING;
+        Path file = storage.pathFor(job.id);
         try {
-            byte[] pdf = renderer.get();
-            Path file = directory.resolve(job.id + ".pdf");
-            Files.write(file, pdf);
+            renderer.render(file);
             job.file = file;
             job.state = State.DONE;
         } catch (Exception e) {
             log.error("Document job {} failed", job.id, e);
+            storage.delete(file);
             job.error = "Не удалось собрать документ";
             job.state = State.FAILED;
         }
@@ -95,30 +94,16 @@ public class DocumentJobService {
             if (job.isInProgress() || !job.createdAt.isBefore(cutoff)) {
                 return false;
             }
-            deleteFile(job);
+            storage.delete(job.file);
             return true;
         });
-    }
-
-    private void deleteFile(Job job) {
-        if (job.file == null) {
-            return;
-        }
-        try {
-            Files.deleteIfExists(job.file);
-        } catch (IOException e) {
-            log.warn("Не удалось удалить файл задания {}", job.id, e);
-        }
     }
 
     @PreDestroy
     public void shutdown() {
         executor.shutdownNow();
-        jobs.values().forEach(this::deleteFile);
-        try {
-            Files.deleteIfExists(directory);
-        } catch (IOException ignored) {
-        }
+        jobs.values().forEach(job -> storage.delete(job.file));
+        storage.deleteDirectory();
     }
 
     public static class QueueFullException extends RuntimeException {
