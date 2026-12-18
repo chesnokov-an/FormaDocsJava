@@ -1,4 +1,4 @@
-package org.example.docs.document;
+package org.example.docs.controller.rest;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,16 +21,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class VacationDocumentTest {
+class EmploymentRestControllerTest {
 
     private static final String VALID_REQUEST = """
             {
               "organizationName": "ООО «Ромашка»",
               "employeeFullName": "Иванов Иван Иванович",
-              "position": "Инженер",
-              "vacationFrom": "2026-02-01",
-              "vacationTo": "2026-02-14",
-              "applicationDate": "2026-01-01",
+              "position": "Ведущий инженер",
+              "employmentDate": "2022-03-01",
+              "salary": 150000.00,
+              "issueDate": "2026-01-01",
               "directorName": "Петров Пётр Петрович"
             }
             """;
@@ -40,14 +40,14 @@ class VacationDocumentTest {
 
     @Test
     void returnsPdfForValidRequest() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/documents/vacation")
+        MvcResult result = mockMvc.perform(post("/api/documents/employment")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_REQUEST))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"vacation.pdf\""
+                        "attachment; filename=\"employment.pdf\""
                 ))
                 .andReturn();
 
@@ -63,20 +63,20 @@ class VacationDocumentTest {
                   "organizationName": "",
                   "employeeFullName": "",
                   "position": "",
-                  "vacationFrom": "2027-01-25",
-                  "vacationTo": "2027-01-12",
-                  "applicationDate": "2027-01-20",
+                  "employmentDate": "2022-03-01",
+                  "salary": -1,
+                  "issueDate": "2020-01-01",
                   "directorName": ""
                 }
                 """;
 
-        mockMvc.perform(post("/api/documents/vacation")
+        mockMvc.perform(post("/api/documents/employment")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation failed"))
                 .andExpect(jsonPath("$.errors.organizationName").exists())
-                .andExpect(jsonPath("$.errors.vacationPeriodValid").exists());
+                .andExpect(jsonPath("$.errors.issueDateValid").exists());
     }
 
     @Test
@@ -86,7 +86,7 @@ class VacationDocumentTest {
                 "\"directorName\": \"Петров Пётр Петрович\", \"typo\": \"x\""
         );
 
-        mockMvc.perform(post("/api/documents/vacation")
+        mockMvc.perform(post("/api/documents/employment")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest())

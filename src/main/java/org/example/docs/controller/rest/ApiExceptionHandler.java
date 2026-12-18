@@ -1,4 +1,4 @@
-package org.example.docs.web;
+package org.example.docs.controller.rest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

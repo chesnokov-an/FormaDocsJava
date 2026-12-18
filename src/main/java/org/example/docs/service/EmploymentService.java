@@ -1,25 +1,12 @@
-package org.example.docs.document;
+package org.example.docs.service;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
-import jakarta.validation.constraints.Size;
+import org.example.docs.model.EmploymentRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 import org.springframework.util.FileSystemUtils;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -31,34 +18,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-@RestController
-@RequestMapping("/api/documents/employment")
-public class EmploymentDocument {
+@Service
+public class EmploymentService {
 
-    private static final Logger log = LoggerFactory.getLogger(EmploymentDocument.class);
+    private static final Logger log = LoggerFactory.getLogger(EmploymentService.class);
 
     private final ObjectMapper objectMapper;
 
-    public EmploymentDocument(ObjectMapper objectMapper) {
+    public EmploymentService(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    @PostMapping(produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> create(@Valid @RequestBody Request request) {
-        byte[] pdf = render(request);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"employment.pdf\"")
-                .body(pdf);
-    }
-
-    public byte[] render(Request request) {
+    public byte[] render(EmploymentRequest request) {
         Map<String, String> data = Map.of(
                 "organizationName", request.organizationName(),
                 "employeeFullName", request.employeeFullName(),
@@ -115,45 +90,5 @@ public class EmploymentDocument {
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(Locale.forLanguageTag("ru"));
         DecimalFormat format = new DecimalFormat("#,##0.00", symbols);
         return format.format(value).replace('\u00A0', ' ');
-    }
-
-    public record Request(
-
-            @NotBlank
-            @Size(max = 200)
-            String organizationName,
-
-            @NotBlank
-            @Size(max = 120)
-            String employeeFullName,
-
-            @NotBlank
-            @Size(max = 120)
-            String position,
-
-            @NotNull
-            @PastOrPresent
-            LocalDate employmentDate,
-
-            @NotNull
-            @DecimalMin("0.00")
-            @Digits(integer = 10, fraction = 2)
-            BigDecimal salary,
-
-            @NotNull
-            @PastOrPresent
-            LocalDate issueDate,
-
-            @NotBlank
-            @Size(max = 200)
-            String directorName
-    ) {
-
-        @AssertTrue(message = "Дата выдачи не может быть раньше даты приёма")
-        public boolean isIssueDateValid() {
-            return issueDate == null
-                    || employmentDate == null
-                    || !issueDate.isBefore(employmentDate);
-        }
     }
 }

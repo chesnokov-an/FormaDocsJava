@@ -36,6 +36,16 @@ docker compose up --build
 2 воркера, 20 заданий, TTL 1 час — настройки в `application.yml`.
 При переполнении формы возвращают `503`.
 
+## Структура
+
+```text
+org.example.docs
+├── controller/rest   # JSON API и /health
+├── controller/web    # HTML-формы
+├── service           # генерация PDF и очередь
+└── model             # запросы с валидацией
+```
+
 ## Тесты
 
 ```bash

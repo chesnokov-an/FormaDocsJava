@@ -1,12 +1,17 @@
-package org.example.docs.web;
+package org.example.docs.controller.web;
 
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
-import org.example.docs.document.EmploymentDocument;
-import org.example.docs.document.ResignationDocument;
-import org.example.docs.document.SickLeaveDocument;
-import org.example.docs.document.VacationDocument;
+import org.example.docs.model.EmploymentRequest;
+import org.example.docs.model.ResignationRequest;
+import org.example.docs.model.SickLeaveRequest;
+import org.example.docs.model.VacationRequest;
+import org.example.docs.service.DocumentJobService;
+import org.example.docs.service.EmploymentService;
+import org.example.docs.service.ResignationService;
+import org.example.docs.service.SickLeaveService;
+import org.example.docs.service.VacationService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -53,23 +58,23 @@ public class DocumentFormController {
             Map.entry("issueDateValid", "Дата выдачи")
     );
 
-    private final EmploymentDocument employmentDocument;
-    private final SickLeaveDocument sickLeaveDocument;
-    private final VacationDocument vacationDocument;
-    private final ResignationDocument resignationDocument;
+    private final EmploymentService employmentService;
+    private final SickLeaveService sickLeaveService;
+    private final VacationService vacationService;
+    private final ResignationService resignationService;
     private final DocumentJobService jobService;
     private final Validator validator;
 
-    public DocumentFormController(EmploymentDocument employmentDocument,
-                                  SickLeaveDocument sickLeaveDocument,
-                                  VacationDocument vacationDocument,
-                                  ResignationDocument resignationDocument,
+    public DocumentFormController(EmploymentService employmentService,
+                                  SickLeaveService sickLeaveService,
+                                  VacationService vacationService,
+                                  ResignationService resignationService,
                                   DocumentJobService jobService,
                                   Validator validator) {
-        this.employmentDocument = employmentDocument;
-        this.sickLeaveDocument = sickLeaveDocument;
-        this.vacationDocument = vacationDocument;
-        this.resignationDocument = resignationDocument;
+        this.employmentService = employmentService;
+        this.sickLeaveService = sickLeaveService;
+        this.vacationService = vacationService;
+        this.resignationService = resignationService;
         this.jobService = jobService;
         this.validator = validator;
     }
@@ -109,7 +114,7 @@ public class DocumentFormController {
         BigDecimal salary = money(params, errors);
         LocalDate issueDate = date(params, "issueDate", "Дата выдачи", errors);
 
-        EmploymentDocument.Request request = new EmploymentDocument.Request(
+        EmploymentRequest request = new EmploymentRequest(
                 params.get("organizationName"),
                 params.get("employeeFullName"),
                 params.get("position"),
@@ -126,8 +131,9 @@ public class DocumentFormController {
         }
 
         return enqueue(model, response, "employment", params,
-                () -> employmentDocument.render(request), "employment.pdf");
+                () -> employmentService.render(request), "employment.pdf");
     }
+
 
     @PostMapping("/forms/sick-leave")
     public Object createSickLeave(@RequestParam Map<String, String> params,
@@ -139,7 +145,7 @@ public class DocumentFormController {
         LocalDate sickLeaveTo = date(params, "sickLeaveTo", "Больничный по", errors);
         LocalDate issueDate = date(params, "issueDate", "Дата выдачи", errors);
 
-        SickLeaveDocument.Request request = new SickLeaveDocument.Request(
+        SickLeaveRequest request = new SickLeaveRequest(
                 params.get("organizationName"),
                 params.get("employeeFullName"),
                 params.get("position"),
@@ -157,7 +163,7 @@ public class DocumentFormController {
         }
 
         return enqueue(model, response, "sickLeave", params,
-                () -> sickLeaveDocument.render(request), "sick-leave.pdf");
+                () -> sickLeaveService.render(request), "sick-leave.pdf");
     }
 
     @PostMapping("/forms/vacation")
@@ -170,7 +176,7 @@ public class DocumentFormController {
         LocalDate vacationTo = date(params, "vacationTo", "Отпуск по", errors);
         LocalDate applicationDate = date(params, "applicationDate", "Дата заявления", errors);
 
-        VacationDocument.Request request = new VacationDocument.Request(
+        VacationRequest request = new VacationRequest(
                 params.get("organizationName"),
                 params.get("employeeFullName"),
                 params.get("position"),
@@ -187,7 +193,7 @@ public class DocumentFormController {
         }
 
         return enqueue(model, response, "vacation", params,
-                () -> vacationDocument.render(request), "vacation.pdf");
+                () -> vacationService.render(request), "vacation.pdf");
     }
 
     @PostMapping("/forms/resignation")
@@ -199,7 +205,7 @@ public class DocumentFormController {
         LocalDate resignationDate = date(params, "resignationDate", "Дата увольнения", errors);
         LocalDate applicationDate = date(params, "applicationDate", "Дата заявления", errors);
 
-        ResignationDocument.Request request = new ResignationDocument.Request(
+        ResignationRequest request = new ResignationRequest(
                 params.get("organizationName"),
                 params.get("employeeFullName"),
                 params.get("position"),
@@ -215,7 +221,7 @@ public class DocumentFormController {
         }
 
         return enqueue(model, response, "resignation", params,
-                () -> resignationDocument.render(request), "resignation.pdf");
+                () -> resignationService.render(request), "resignation.pdf");
     }
 
     private String enqueue(Model model, HttpServletResponse response,

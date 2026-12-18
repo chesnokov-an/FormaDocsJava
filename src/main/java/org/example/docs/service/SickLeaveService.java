@@ -1,23 +1,12 @@
-package org.example.docs.document;
+package org.example.docs.service;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.AssertTrue;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PastOrPresent;
-import jakarta.validation.constraints.Size;
+import org.example.docs.model.SickLeaveRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
 import org.springframework.util.FileSystemUtils;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,33 +15,21 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-@RestController
-@RequestMapping("/api/documents/sick-leave")
-public class SickLeaveDocument {
+@Service
+public class SickLeaveService {
 
-    private static final Logger log = LoggerFactory.getLogger(SickLeaveDocument.class);
+    private static final Logger log = LoggerFactory.getLogger(SickLeaveService.class);
 
     private final ObjectMapper objectMapper;
 
-    public SickLeaveDocument(ObjectMapper objectMapper) {
+    public SickLeaveService(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
-    @PostMapping(produces = MediaType.APPLICATION_PDF_VALUE)
-    public ResponseEntity<byte[]> create(@Valid @RequestBody Request request) {
-        byte[] pdf = render(request);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"sick-leave.pdf\"")
-                .body(pdf);
-    }
-
-    public byte[] render(Request request) {
+    public byte[] render(SickLeaveRequest request) {
         Map<String, String> data = Map.of(
                 "organizationName", request.organizationName(),
                 "employeeFullName", request.employeeFullName(),
@@ -103,54 +80,6 @@ public class SickLeaveDocument {
             if (dir != null) {
                 FileSystemUtils.deleteRecursively(dir.toFile());
             }
-        }
-    }
-
-    public record Request(
-
-            @NotBlank
-            @Size(max = 200)
-            String organizationName,
-
-            @NotBlank
-            @Size(max = 120)
-            String employeeFullName,
-
-            @NotBlank
-            @Size(max = 120)
-            String position,
-
-            @NotBlank
-            @Size(max = 50)
-            String certificateNumber,
-
-            @NotNull
-            LocalDate sickLeaveFrom,
-
-            @NotNull
-            LocalDate sickLeaveTo,
-
-            @NotNull
-            @PastOrPresent
-            LocalDate issueDate,
-
-            @NotBlank
-            @Size(max = 200)
-            String directorName
-    ) {
-
-        @AssertTrue(message = "Дата окончания больничного не может быть раньше даты начала")
-        public boolean isSickLeavePeriodValid() {
-            return sickLeaveFrom == null
-                    || sickLeaveTo == null
-                    || !sickLeaveTo.isBefore(sickLeaveFrom);
-        }
-
-        @AssertTrue(message = "Дата выдачи не может быть раньше начала больничного")
-        public boolean isIssueDateValid() {
-            return issueDate == null
-                    || sickLeaveFrom == null
-                    || !issueDate.isBefore(sickLeaveFrom);
         }
     }
 }

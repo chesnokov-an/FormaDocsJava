@@ -1,4 +1,4 @@
-package org.example.docs.document;
+package org.example.docs.controller.rest;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,15 +21,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class ResignationDocumentTest {
+class SickLeaveRestControllerTest {
 
     private static final String VALID_REQUEST = """
             {
               "organizationName": "ООО «Ромашка»",
               "employeeFullName": "Иванов Иван Иванович",
               "position": "Инженер",
-              "resignationDate": "2026-02-01",
-              "applicationDate": "2026-01-01",
+              "certificateNumber": "СЛ-2026/042",
+              "sickLeaveFrom": "2026-11-10",
+              "sickLeaveTo": "2026-11-18",
+              "issueDate": "2026-11-19",
               "directorName": "Петров Пётр Петрович"
             }
             """;
@@ -39,14 +41,14 @@ class ResignationDocumentTest {
 
     @Test
     void returnsPdfForValidRequest() throws Exception {
-        MvcResult result = mockMvc.perform(post("/api/documents/resignation")
+        MvcResult result = mockMvc.perform(post("/api/documents/sick-leave")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_REQUEST))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
                 .andExpect(header().string(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"resignation.pdf\""
+                        "attachment; filename=\"sick-leave.pdf\""
                 ))
                 .andReturn();
 
@@ -62,32 +64,21 @@ class ResignationDocumentTest {
                   "organizationName": "",
                   "employeeFullName": "",
                   "position": "",
-                  "resignationDate": "2026-12-01",
-                  "applicationDate": "2026-12-11",
+                  "certificateNumber": "",
+                  "sickLeaveFrom": "2026-11-18",
+                  "sickLeaveTo": "2026-11-10",
+                  "issueDate": "2026-11-01",
                   "directorName": ""
                 }
                 """;
 
-        mockMvc.perform(post("/api/documents/resignation")
+        mockMvc.perform(post("/api/documents/sick-leave")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Validation failed"))
                 .andExpect(jsonPath("$.errors.organizationName").exists())
-                .andExpect(jsonPath("$.errors.resignationDateValid").exists());
-    }
-
-    @Test
-    void rejectsUnknownField() throws Exception {
-        String request = VALID_REQUEST.replace(
-                "\"directorName\": \"Петров Пётр Петрович\"",
-                "\"directorName\": \"Петров Пётр Петрович\", \"typo\": \"x\""
-        );
-
-        mockMvc.perform(post("/api/documents/resignation")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Malformed request"));
+                .andExpect(jsonPath("$.errors.sickLeavePeriodValid").exists())
+                .andExpect(jsonPath("$.errors.issueDateValid").exists());
     }
 }
