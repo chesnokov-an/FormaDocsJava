@@ -42,11 +42,16 @@ JSON API синхронный, но ограничен: одновременно
 ## Структура
 
 ```text
-org.example.docs
+src/main/java/org/example/docs
 ├── controller/rest   # JSON API и /health
 ├── controller/web    # HTML-формы
-├── service           # генерация PDF и очередь
+├── service           # генерация PDF, очередь и хранение
 └── model             # запросы с валидацией
+
+src/main/resources
+├── templates         # Thymeleaf-страницы
+├── typst             # шаблоны документов Typst
+└── static            # общий CSS
 ```
 
 ## Тесты

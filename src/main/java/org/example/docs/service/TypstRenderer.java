@@ -54,7 +54,7 @@ public class TypstRenderer {
             dir = Files.createTempDirectory("typst-");
 
             try (InputStream input = new ClassPathResource(
-                    "templates/" + template + "/template.typ").getInputStream()) {
+                    "typst/" + template + "/template.typ").getInputStream()) {
                 Files.copy(input, dir.resolve("template.typ"));
             }
             Files.writeString(
