@@ -10,8 +10,6 @@ spring:
       fail-on-unknown-properties: true
 
 documents:
-  api:
-    max-concurrent: 2
   jobs:
     workers: 2
     queue-capacity: 20

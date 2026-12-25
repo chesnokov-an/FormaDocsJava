@@ -1,6 +1,6 @@
 package org.example.docs.controller.web;
 
-import org.example.docs.controller.PdfResponses;
+import org.example.docs.controller.WebUtils;
 import org.example.docs.service.DocumentJobService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +45,6 @@ public class DocumentPageController {
         if (job == null || !job.isDone()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Файл ещё не готов");
         }
-        return PdfResponses.attachment(jobService.read(job), job.getFilename());
+        return WebUtils.attachment(jobService.read(job), job.getFilename());
     }
 }

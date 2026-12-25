@@ -15,10 +15,6 @@ public class ResignationService {
         this.renderer = renderer;
     }
 
-    public byte[] render(ResignationRequest request) {
-        return renderer.render("resignation", data(request));
-    }
-
     public void render(ResignationRequest request, Path output) {
         renderer.render("resignation", data(request), output);
     }

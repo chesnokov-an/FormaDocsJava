@@ -7,16 +7,13 @@ import java.nio.file.Path;
 import java.util.Map;
 
 @Service
+//@RequiredArgsConstructor на все сервисы навесить
 public class EmploymentService {
 
     private final TypstRenderer renderer;
 
     public EmploymentService(TypstRenderer renderer) {
         this.renderer = renderer;
-    }
-
-    public byte[] render(EmploymentRequest request) {
-        return renderer.render("employment", data(request));
     }
 
     public void render(EmploymentRequest request, Path output) {

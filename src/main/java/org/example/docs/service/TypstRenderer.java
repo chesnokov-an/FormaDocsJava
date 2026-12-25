@@ -29,25 +29,6 @@ public class TypstRenderer {
         this.objectMapper = objectMapper;
     }
 
-    public byte[] render(String template, Map<String, String> data) {
-        Path output = null;
-        try {
-            output = Files.createTempFile("typst-", ".pdf");
-            render(template, data, output);
-            return Files.readAllBytes(output);
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Не удалось собрать PDF", e);
-        } finally {
-            if (output != null) {
-                try {
-                    Files.deleteIfExists(output);
-                } catch (IOException e) {
-                    log.warn("Не удалось удалить временный PDF {}", output, e);
-                }
-            }
-        }
-    }
-
     public void render(String template, Map<String, String> data, Path output) {
         Path dir = null;
         try {

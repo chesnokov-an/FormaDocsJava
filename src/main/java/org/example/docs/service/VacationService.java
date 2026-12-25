@@ -15,10 +15,6 @@ public class VacationService {
         this.renderer = renderer;
     }
 
-    public byte[] render(VacationRequest request) {
-        return renderer.render("vacation", data(request));
-    }
-
     public void render(VacationRequest request, Path output) {
         renderer.render("vacation", data(request), output);
     }

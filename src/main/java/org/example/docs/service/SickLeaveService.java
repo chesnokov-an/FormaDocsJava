@@ -15,10 +15,6 @@ public class SickLeaveService {
         this.renderer = renderer;
     }
 
-    public byte[] render(SickLeaveRequest request) {
-        return renderer.render("sick-leave", data(request));
-    }
-
     public void render(SickLeaveRequest request, Path output) {
         renderer.render("sick-leave", data(request), output);
     }

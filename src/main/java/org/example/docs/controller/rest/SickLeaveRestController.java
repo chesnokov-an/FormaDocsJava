@@ -1,9 +1,9 @@
 package org.example.docs.controller.rest;
 
 import jakarta.validation.Valid;
-import org.example.docs.controller.PdfResponses;
+import org.example.docs.controller.WebUtils;
 import org.example.docs.model.SickLeaveRequest;
-import org.example.docs.service.RenderLimiter;
+import org.example.docs.service.DocumentJobService;
 import org.example.docs.service.SickLeaveService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -17,16 +17,17 @@ import org.springframework.web.bind.annotation.RestController;
 public class SickLeaveRestController {
 
     private final SickLeaveService service;
-    private final RenderLimiter limiter;
+    private final DocumentJobService jobService;
 
-    public SickLeaveRestController(SickLeaveService service, RenderLimiter limiter) {
+    public SickLeaveRestController(SickLeaveService service, DocumentJobService jobService) {
         this.service = service;
-        this.limiter = limiter;
+        this.jobService = jobService;
     }
 
     @PostMapping(produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> create(@Valid @RequestBody SickLeaveRequest request) {
-        byte[] pdf = limiter.execute(() -> service.render(request));
-        return PdfResponses.attachment(pdf, "sick-leave.pdf");
+        byte[] pdf = jobService.renderAndWait(
+                output -> service.render(request, output), "sick-leave.pdf");
+        return WebUtils.attachment(pdf, "sick-leave.pdf");
     }
 }

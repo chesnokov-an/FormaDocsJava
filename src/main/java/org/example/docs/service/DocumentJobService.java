@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -59,6 +60,42 @@ public class DocumentJobService {
         return job;
     }
 
+    public byte[] renderAndWait(PdfRenderer renderer, String filename) {
+        Job job;
+        try {
+            job = submit(renderer, filename);
+        } catch (QueueFullException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Сервис перегружен. Попробуйте позже."
+            );
+        }
+
+        try {
+            job.await();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Сборка PDF прервана",
+                    e
+            );
+        }
+
+        try {
+            if (job.isFailed()) {
+                throw new ResponseStatusException(
+                        HttpStatus.INTERNAL_SERVER_ERROR,
+                        "Не удалось собрать документ"
+                );
+            }
+            return read(job);
+        } finally {
+            jobs.remove(job.id);
+            storage.delete(job.file);
+        }
+    }
+
     public Job find(UUID id) {
         return jobs.get(id);
     }
@@ -84,6 +121,8 @@ public class DocumentJobService {
             storage.delete(file);
             job.error = "Не удалось собрать документ";
             job.state = State.FAILED;
+        } finally {
+            job.finish();
         }
     }
 
@@ -118,6 +157,7 @@ public class DocumentJobService {
         private final UUID id;
         private final String filename;
         private final Instant createdAt = Instant.now();
+        private final CountDownLatch done = new CountDownLatch(1);
 
         private volatile State state = State.QUEUED;
         private volatile Path file;
@@ -126,6 +166,14 @@ public class DocumentJobService {
         private Job(UUID id, String filename) {
             this.id = id;
             this.filename = filename;
+        }
+
+        private void await() throws InterruptedException {
+            done.await();
+        }
+
+        private void finish() {
+            done.countDown();
         }
 
         public UUID getId() { return id; }

@@ -41,6 +41,28 @@ class DocumentJobServiceTest {
         }
     }
 
+    @Test
+    void renderAndWaitReturnsPdfBytes() {
+        JobFileStorage storage = new JobFileStorage();
+        DocumentJobService service = new DocumentJobService(
+                1, 1, Duration.ofMinutes(1), storage
+        );
+
+        try {
+            byte[] pdf = service.renderAndWait(
+                    output -> write(output, "%PDF-test"),
+                    "test.pdf"
+            );
+
+            assertEquals(
+                    "%PDF-test",
+                    new String(pdf, StandardCharsets.UTF_8)
+            );
+        } finally {
+            service.shutdown();
+        }
+    }
+
     private static void write(Path output, String content) {
         try {
             Files.writeString(output, content, StandardCharsets.UTF_8);
