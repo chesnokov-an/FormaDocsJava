@@ -1,5 +1,6 @@
 package org.example.docs.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.docs.model.VacationRequest;
 import org.springframework.stereotype.Service;
 
@@ -7,13 +8,10 @@ import java.nio.file.Path;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class VacationService {
 
     private final TypstRenderer renderer;
-
-    public VacationService(TypstRenderer renderer) {
-        this.renderer = renderer;
-    }
 
     public void render(VacationRequest request, Path output) {
         renderer.render("vacation", data(request), output);

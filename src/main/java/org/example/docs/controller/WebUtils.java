@@ -1,13 +1,14 @@
 package org.example.docs.controller;
 
+import lombok.experimental.UtilityClass;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
-//@UtilityClass
+@UtilityClass
 public class WebUtils {
 
-    public static ResponseEntity<byte[]> attachment(byte[] pdf, String filename) {
+    public ResponseEntity<byte[]> attachment(byte[] pdf, String filename) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,

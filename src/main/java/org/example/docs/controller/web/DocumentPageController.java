@@ -1,5 +1,6 @@
 package org.example.docs.controller.web;
 
+import lombok.RequiredArgsConstructor;
 import org.example.docs.controller.WebUtils;
 import org.example.docs.service.DocumentJobService;
 import org.springframework.http.HttpStatus;
@@ -13,15 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.UUID;
 
 @Controller
+@RequiredArgsConstructor
 public class DocumentPageController {
 
     private final DocumentJobService jobService;
     private final FormSupport support;
-
-    public DocumentPageController(DocumentJobService jobService, FormSupport support) {
-        this.jobService = jobService;
-        this.support = support;
-    }
 
     @GetMapping("/")
     public String index(Model model) {

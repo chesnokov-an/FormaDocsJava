@@ -1,6 +1,7 @@
 package org.example.docs.controller.web;
 
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.example.docs.model.ResignationRequest;
 import org.example.docs.service.ResignationService;
 import org.springframework.stereotype.Controller;
@@ -13,19 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Controller
+@RequiredArgsConstructor
 public class ResignationFormController {
 
     private final ResignationService resignationService;
     private final FormValidator formValidator;
     private final FormSupport support;
-
-    public ResignationFormController(ResignationService resignationService,
-                                     FormValidator formValidator,
-                                     FormSupport support) {
-        this.resignationService = resignationService;
-        this.formValidator = formValidator;
-        this.support = support;
-    }
 
     @PostMapping("/forms/resignation")
     public String create(@RequestParam Map<String, String> params,

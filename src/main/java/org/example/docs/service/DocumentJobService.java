@@ -1,8 +1,7 @@
 package org.example.docs.service;
 
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,10 +20,9 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
 public class DocumentJobService {
-
-    private static final Logger log = LoggerFactory.getLogger(DocumentJobService.class);
 
     private final Map<UUID, Job> jobs = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor executor;

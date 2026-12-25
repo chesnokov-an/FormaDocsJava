@@ -1,5 +1,6 @@
 package org.example.docs.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.docs.model.EmploymentRequest;
 import org.springframework.stereotype.Service;
 
@@ -7,14 +8,10 @@ import java.nio.file.Path;
 import java.util.Map;
 
 @Service
-//@RequiredArgsConstructor на все сервисы навесить
+@RequiredArgsConstructor
 public class EmploymentService {
 
     private final TypstRenderer renderer;
-
-    public EmploymentService(TypstRenderer renderer) {
-        this.renderer = renderer;
-    }
 
     public void render(EmploymentRequest request, Path output) {
         renderer.render("employment", data(request), output);

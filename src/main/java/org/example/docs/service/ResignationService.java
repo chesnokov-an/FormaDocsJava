@@ -1,5 +1,6 @@
 package org.example.docs.service;
 
+import lombok.RequiredArgsConstructor;
 import org.example.docs.model.ResignationRequest;
 import org.springframework.stereotype.Service;
 
@@ -7,13 +8,10 @@ import java.nio.file.Path;
 import java.util.Map;
 
 @Service
+@RequiredArgsConstructor
 public class ResignationService {
 
     private final TypstRenderer renderer;
-
-    public ResignationService(TypstRenderer renderer) {
-        this.renderer = renderer;
-    }
 
     public void render(ResignationRequest request, Path output) {
         renderer.render("resignation", data(request), output);

@@ -1,6 +1,7 @@
 package org.example.docs.controller.rest;
 
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.example.docs.controller.WebUtils;
 import org.example.docs.model.VacationRequest;
 import org.example.docs.service.DocumentJobService;
@@ -14,15 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/documents/vacation")
+@RequiredArgsConstructor
 public class VacationRestController {
 
     private final VacationService service;
     private final DocumentJobService jobService;
-
-    public VacationRestController(VacationService service, DocumentJobService jobService) {
-        this.service = service;
-        this.jobService = jobService;
-    }
 
     @PostMapping(produces = MediaType.APPLICATION_PDF_VALUE)
     public ResponseEntity<byte[]> create(@Valid @RequestBody VacationRequest request) {

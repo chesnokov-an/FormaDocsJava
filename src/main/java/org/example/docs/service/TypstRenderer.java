@@ -1,7 +1,7 @@
 package org.example.docs.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -17,17 +17,14 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class TypstRenderer {
 
-    private static final Logger log = LoggerFactory.getLogger(TypstRenderer.class);
     private static final long TIMEOUT_SECONDS = 60;
 
     private final ObjectMapper objectMapper;
-
-    public TypstRenderer(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
 
     public void render(String template, Map<String, String> data, Path output) {
         Path dir = null;

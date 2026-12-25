@@ -1,6 +1,7 @@
 package org.example.docs.controller.web;
 
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.example.docs.service.DocumentJobService;
 import org.example.docs.service.PdfRenderer;
 import org.springframework.stereotype.Component;
@@ -9,15 +10,11 @@ import org.springframework.ui.Model;
 import java.util.Map;
 
 @Component
+@RequiredArgsConstructor
 public class FormSupport {
 
     private final DocumentJobService jobService;
     private final FormValidator formValidator;
-
-    public FormSupport(DocumentJobService jobService, FormValidator formValidator) {
-        this.jobService = jobService;
-        this.formValidator = formValidator;
-    }
 
     public <T> String submit(T request, Map<String, String> params,
                              Map<String, String> errors, Model model,

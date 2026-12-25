@@ -1,6 +1,7 @@
 package org.example.docs.controller.web;
 
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.example.docs.model.SickLeaveRequest;
 import org.example.docs.service.SickLeaveService;
 import org.springframework.stereotype.Controller;
@@ -13,19 +14,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Controller
+@RequiredArgsConstructor
 public class SickLeaveFormController {
 
     private final SickLeaveService sickLeaveService;
     private final FormValidator formValidator;
     private final FormSupport support;
-
-    public SickLeaveFormController(SickLeaveService sickLeaveService,
-                                   FormValidator formValidator,
-                                   FormSupport support) {
-        this.sickLeaveService = sickLeaveService;
-        this.formValidator = formValidator;
-        this.support = support;
-    }
 
     @PostMapping("/forms/sick-leave")
     public String create(@RequestParam Map<String, String> params,

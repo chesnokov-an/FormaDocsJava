@@ -2,6 +2,7 @@ package org.example.docs.controller.web;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -11,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 @Component
+@RequiredArgsConstructor
 public class FormValidator {
 
     private static final Map<String, String> LABELS = Map.ofEntries(
@@ -36,10 +38,6 @@ public class FormValidator {
     );
 
     private final Validator validator;
-
-    public FormValidator(Validator validator) {
-        this.validator = validator;
-    }
 
     public LocalDate date(Map<String, String> params, String field, String label,
                           Map<String, String> errors) {
